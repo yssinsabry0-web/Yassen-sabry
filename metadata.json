@@ -1,0 +1,6 @@
+{
+  "name": "NeighborKnow",
+  "description": "Local neighborhood Q&A for trusted recommendations, Verified Neighbor insights, featured local businesses, Arabic/RTL support, and community moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
