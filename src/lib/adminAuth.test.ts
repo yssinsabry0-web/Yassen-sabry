@@ -9,7 +9,7 @@ import {
   verifyAdminSessionToken,
   verifyHashedPassword,
   verifyPlaintextSecret,
-} from './adminAuth';
+} from './adminAuth.ts';
 
 test('scrypt password hashing verifies matching password and rejects wrong password', () => {
   const hash = hashPassword('maple-street-2026!');

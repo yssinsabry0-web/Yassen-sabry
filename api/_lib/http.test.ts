@@ -7,9 +7,9 @@ import {
   parsePositiveId,
   readJsonBody,
   type ApiRequest,
-} from './http';
-import { buildPoolConfig, getDbConnectionMode } from '../../src/db/index';
-import { encodeFilterEq, getSupabaseConfig } from '../../src/db/supabaseRest';
+} from './http.ts';
+import { buildPoolConfig, getDbConnectionMode } from '../../src/db/index.ts';
+import { encodeFilterEq, getSupabaseConfig } from '../../src/db/supabaseRest.ts';
 
 function mockReq(overrides: Partial<ApiRequest>): ApiRequest {
   return {

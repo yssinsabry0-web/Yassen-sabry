@@ -7,8 +7,8 @@ import {
   validateAnswerInput,
   validateQuestionInput,
   validateSponsorInquiryInput,
-} from './validation';
-import type { QuestionItem } from '../types';
+} from './validation.ts';
+import type { QuestionItem } from '../types.ts';
 
 test('sanitizeSafeUrl allows http/https and rejects javascript/data URLs', () => {
   assert.equal(sanitizeSafeUrl('https://cedarplumbing.local/book'), 'https://cedarplumbing.local/book');
