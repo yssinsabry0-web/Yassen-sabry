@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, logOut, signInWithGoogle } from './lib/firebase.ts';
 import { fetchFeed, syncFirebaseAccount } from './lib/api.ts';
@@ -9,7 +9,15 @@ import { FeedPage } from './components/FeedPage.tsx';
 import { PromotePage } from './components/PromotePage.tsx';
 import { AdminPage } from './components/AdminPage.tsx';
 import { AskQuestionModal } from './components/AskQuestionModal.tsx';
-import type { AnswerItem, CommunityStats, QuestionItem, SponsorItem } from './types.ts';
+import {
+  DEFAULT_NEIGHBORHOOD_NAME,
+  FALLBACK_NEIGHBORHOODS,
+  type AnswerItem,
+  type CommunityStats,
+  type NeighborhoodItem,
+  type QuestionItem,
+  type SponsorItem,
+} from './types.ts';
 
 function normalizePath(pathname: string): AppRoute {
   if (pathname.startsWith('/promote')) return '/promote';
@@ -25,6 +33,10 @@ function NeighborKnowShell() {
 
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [sponsors, setSponsors] = useState<SponsorItem[]>([]);
+  const [neighborhoods, setNeighborhoods] = useState<NeighborhoodItem[]>([]);
+  const [defaultNeighborhoodName, setDefaultNeighborhoodName] = useState<string>(
+    DEFAULT_NEIGHBORHOOD_NAME,
+  );
   const [stats, setStats] = useState<CommunityStats>({
     totalQuestions: 0,
     totalAnswers: 0,
@@ -34,6 +46,24 @@ function NeighborKnowShell() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [googleUser, setGoogleUser] = useState<User | null>(null);
+
+  const neighborhoodOptions = useMemo(() => {
+    const names = new Set<string>();
+    names.add(defaultNeighborhoodName || DEFAULT_NEIGHBORHOOD_NAME);
+    if (neighborhoods.length > 0) {
+      for (const item of neighborhoods) {
+        if (item.name.trim()) names.add(item.name.trim());
+      }
+    } else {
+      for (const fallback of FALLBACK_NEIGHBORHOODS) {
+        names.add(fallback);
+      }
+    }
+    for (const q of questions) {
+      if (q.neighborhood.trim()) names.add(q.neighborhood.trim());
+    }
+    return Array.from(names);
+  }, [defaultNeighborhoodName, neighborhoods, questions]);
 
   const navigate = useCallback((next: AppRoute) => {
     if (window.location.pathname !== next) {
@@ -57,6 +87,12 @@ function NeighborKnowShell() {
       setQuestions(data.questions);
       setSponsors(data.sponsors);
       setStats(data.stats);
+      if (Array.isArray(data.neighborhoods) && data.neighborhoods.length > 0) {
+        setNeighborhoods(data.neighborhoods);
+      }
+      if (data.defaultNeighborhood?.name) {
+        setDefaultNeighborhoodName(data.defaultNeighborhood.name);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t.errorGeneric);
     } finally {
@@ -155,9 +191,15 @@ function NeighborKnowShell() {
 
       <div className="flex-1">
         {route === '/promote' ? (
-          <PromotePage onBackToFeed={() => navigate('/')} />
+          <PromotePage
+            neighborhoodOptions={neighborhoodOptions}
+            defaultNeighborhoodName={defaultNeighborhoodName}
+            onBackToFeed={() => navigate('/')}
+          />
         ) : route === '/admin' || route === '/admin/login' ? (
           <AdminPage
+            neighborhoodOptions={neighborhoodOptions}
+            defaultNeighborhoodName={defaultNeighborhoodName}
             googleUser={
               googleUser
                 ? { email: googleUser.email, displayName: googleUser.displayName }
@@ -172,6 +214,8 @@ function NeighborKnowShell() {
             questions={questions}
             sponsors={sponsors}
             stats={stats}
+            neighborhoodOptions={neighborhoodOptions}
+            defaultNeighborhoodName={defaultNeighborhoodName}
             loading={loading}
             error={error}
             googleUser={
@@ -220,6 +264,8 @@ function NeighborKnowShell() {
 
       <AskQuestionModal
         open={askModalOpen}
+        neighborhoodOptions={neighborhoodOptions}
+        defaultNeighborhoodName={defaultNeighborhoodName}
         defaultAuthorName={googleUser?.displayName ?? undefined}
         onClose={() => setAskModalOpen(false)}
         onCreated={handleQuestionCreated}

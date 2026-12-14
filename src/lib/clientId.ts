@@ -1,3 +1,5 @@
+import { DEFAULT_NEIGHBORHOOD_NAME } from '../types.ts';
+
 const CLIENT_ID_KEY = 'neighborknow_client_id';
 const PROFILE_KEY = 'neighborknow_profile';
 
@@ -27,24 +29,25 @@ export function getOrCreateClientId(): string {
 
 export function getSavedNeighborProfile(): LocalNeighborProfile {
   if (typeof window === 'undefined') {
-    return { name: '', neighborhood: 'Maple District', residentYears: 3 };
+    return { name: '', neighborhood: DEFAULT_NEIGHBORHOOD_NAME, residentYears: 3 };
   }
   try {
     const raw = window.localStorage.getItem(PROFILE_KEY);
-    if (!raw) return { name: '', neighborhood: 'Maple District', residentYears: 3 };
+    if (!raw) return { name: '', neighborhood: DEFAULT_NEIGHBORHOOD_NAME, residentYears: 3 };
     const parsed = JSON.parse(raw) as Partial<LocalNeighborProfile>;
     return {
       name: typeof parsed.name === 'string' ? parsed.name : '',
-      neighborhood: typeof parsed.neighborhood === 'string' && parsed.neighborhood
-        ? parsed.neighborhood
-        : 'Maple District',
+      neighborhood:
+        typeof parsed.neighborhood === 'string' && parsed.neighborhood
+          ? parsed.neighborhood
+          : DEFAULT_NEIGHBORHOOD_NAME,
       residentYears:
         typeof parsed.residentYears === 'number' && Number.isFinite(parsed.residentYears)
           ? parsed.residentYears
           : 3,
     };
   } catch {
-    return { name: '', neighborhood: 'Maple District', residentYears: 3 };
+    return { name: '', neighborhood: DEFAULT_NEIGHBORHOOD_NAME, residentYears: 3 };
   }
 }
 

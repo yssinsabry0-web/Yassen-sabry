@@ -197,14 +197,24 @@ export function validateSponsorInput(input: {
 
 export function filterAndSortQuestions(
   items: QuestionItem[],
-  options: { category?: string; query?: string; sort?: 'recent' | 'helpful' | 'unanswered' },
+  options: {
+    category?: string;
+    neighborhood?: string;
+    query?: string;
+    sort?: 'recent' | 'helpful' | 'unanswered';
+  },
 ): QuestionItem[] {
   const query = (options.query ?? '').trim().toLowerCase();
   const category = options.category && options.category !== 'all' ? options.category : null;
+  const neighborhood =
+    options.neighborhood && options.neighborhood !== 'all' ? options.neighborhood : null;
   const sort = options.sort ?? 'recent';
 
   const filtered = items.filter((item) => {
     if (category && item.category !== category) {
+      return false;
+    }
+    if (neighborhood && item.neighborhood !== neighborhood) {
       return false;
     }
     if (sort === 'unanswered' && item.answers.length > 0) {

@@ -20,7 +20,6 @@ import {
 import { validateSponsorInput } from '../lib/validation.ts';
 import {
   CATEGORY_KEYS,
-  NEIGHBORHOODS,
   type AdminStatus,
   type CategoryKey,
   type NeighborSummary,
@@ -30,6 +29,8 @@ import {
 } from '../types.ts';
 
 interface AdminPageProps {
+  neighborhoodOptions: string[];
+  defaultNeighborhoodName: string;
   googleUser: { email: string | null; displayName: string | null } | null;
   onGoogleSignIn: () => Promise<void>;
   onGoogleSignOut: () => Promise<void>;
@@ -39,6 +40,8 @@ interface AdminPageProps {
 type AdminTab = 'questions' | 'neighbors' | 'sponsors' | 'inquiries';
 
 export function AdminPage({
+  neighborhoodOptions,
+  defaultNeighborhoodName,
   googleUser,
   onGoogleSignIn,
   onGoogleSignOut,
@@ -69,7 +72,7 @@ export function AdminPage({
   const [spOffer, setSpOffer] = useState('');
   const [spWebsite, setSpWebsite] = useState('');
   const [spPhone, setSpPhone] = useState('');
-  const [spNeighborhood, setSpNeighborhood] = useState<string>(NEIGHBORHOODS[0]);
+  const [spNeighborhood, setSpNeighborhood] = useState<string>(defaultNeighborhoodName);
   const [spErrors, setSpErrors] = useState<Record<string, string>>({});
   const [spSubmitting, setSpSubmitting] = useState(false);
 
@@ -634,10 +637,16 @@ export function AdminPage({
                 <input
                   id="sp-area"
                   type="text"
+                  list="admin-neighborhood-options"
                   value={spNeighborhood}
                   onChange={(e) => setSpNeighborhood(e.target.value)}
                   className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
+                <datalist id="admin-neighborhood-options">
+                  {neighborhoodOptions.map((nb) => (
+                    <option key={nb} value={nb} />
+                  ))}
+                </datalist>
               </div>
             </div>
 

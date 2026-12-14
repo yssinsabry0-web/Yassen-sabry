@@ -38,16 +38,31 @@ export function methodNotAllowed(res: ApiResponse, allowed: string[]): void {
 
 export async function readJsonBody(req: ApiRequest): Promise<Record<string, unknown>> {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
-    return req.body as Record<string, unknown>;
+    return Array.isArray(req.body) ? {} : (req.body as Record<string, unknown>);
   }
   if (typeof req.body === 'string') {
-    if (!req.body.trim()) return {};
-    return JSON.parse(req.body) as Record<string, unknown>;
+    const trimmed = req.body.trim();
+    if (!trimmed) return {};
+    try {
+      const parsed = JSON.parse(trimmed);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      throw new InvalidJsonError('Invalid JSON request body.');
+    }
   }
   if (Buffer.isBuffer(req.body)) {
-    const text = req.body.toString('utf8');
-    if (!text.trim()) return {};
-    return JSON.parse(text) as Record<string, unknown>;
+    const text = req.body.toString('utf8').trim();
+    if (!text) return {};
+    try {
+      const parsed = JSON.parse(text);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      throw new InvalidJsonError('Invalid JSON request body.');
+    }
   }
 
   const chunks: Buffer[] = [];
@@ -117,7 +132,8 @@ export function isSameOriginMutationSafe(req: ApiRequest): boolean {
     return true;
   }
   const origin = getHeader(req, 'origin');
-  const host = getHeader(req, 'x-forwarded-host') || getHeader(req, 'host');
+  const rawHost = getHeader(req, 'x-forwarded-host') || getHeader(req, 'host');
+  const host = rawHost?.split(',')[0]?.trim();
   if (origin && host) {
     try {
       return new URL(origin).host === host;

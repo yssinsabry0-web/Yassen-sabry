@@ -5,10 +5,12 @@ import { formatRelativeTime } from '../lib/i18n.ts';
 import { getSavedNeighborProfile, saveNeighborProfile } from '../lib/clientId.ts';
 import { validateAnswerInput } from '../lib/validation.ts';
 import { postAnswer, toggleAnswerHelpful } from '../lib/api.ts';
-import { NEIGHBORHOODS, type AnswerItem, type QuestionItem } from '../types.ts';
+import type { AnswerItem, QuestionItem } from '../types.ts';
 
 interface QuestionCardProps {
   question: QuestionItem;
+  neighborhoodOptions: string[];
+  defaultNeighborhoodName: string;
   defaultAuthorName?: string;
   onAnswerAdded: (questionId: number, answer: AnswerItem) => void;
   onHelpfulUpdated: (
@@ -21,6 +23,8 @@ interface QuestionCardProps {
 
 export function QuestionCard({
   question,
+  neighborhoodOptions,
+  defaultNeighborhoodName,
   defaultAuthorName,
   onAnswerAdded,
   onHelpfulUpdated,
@@ -32,12 +36,18 @@ export function QuestionCard({
   const saved = getSavedNeighborProfile();
   const [body, setBody] = useState('');
   const [authorName, setAuthorName] = useState(defaultAuthorName || saved.name);
-  const [neighborhood, setNeighborhood] = useState(saved.neighborhood);
+  const [neighborhood, setNeighborhood] = useState(
+    saved.neighborhood || defaultNeighborhoodName,
+  );
   const [residentYears, setResidentYears] = useState(String(saved.residentYears));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [votingId, setVotingId] = useState<number | null>(null);
+
+  const selectOptions = neighborhoodOptions.includes(neighborhood)
+    ? neighborhoodOptions
+    : [neighborhood, ...neighborhoodOptions];
 
   const handleToggleHelpful = async (answerId: number) => {
     if (votingId === answerId) return;
@@ -315,7 +325,7 @@ export function QuestionCard({
                   onChange={(e) => setNeighborhood(e.target.value)}
                   className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#14532D]/15"
                 >
-                  {NEIGHBORHOODS.map((n) => (
+                  {selectOptions.map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>

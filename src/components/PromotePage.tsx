@@ -3,26 +3,36 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useLocale } from './LocaleContext.tsx';
 import { submitSponsorInquiry } from '../lib/api.ts';
 import { validateSponsorInquiryInput } from '../lib/validation.ts';
-import { CATEGORY_KEYS, NEIGHBORHOODS, type CategoryKey } from '../types.ts';
+import { CATEGORY_KEYS, type CategoryKey } from '../types.ts';
 
 interface PromotePageProps {
+  neighborhoodOptions: string[];
+  defaultNeighborhoodName: string;
   onBackToFeed: () => void;
 }
 
-export function PromotePage({ onBackToFeed }: PromotePageProps) {
+export function PromotePage({
+  neighborhoodOptions,
+  defaultNeighborhoodName,
+  onBackToFeed,
+}: PromotePageProps) {
   const { t } = useLocale();
   const [businessName, setBusinessName] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [category, setCategory] = useState<CategoryKey>('home-trades');
-  const [neighborhood, setNeighborhood] = useState<string>(NEIGHBORHOODS[0]);
+  const [neighborhood, setNeighborhood] = useState<string>(defaultNeighborhoodName);
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const selectOptions = neighborhoodOptions.includes(neighborhood)
+    ? neighborhoodOptions
+    : [neighborhood, ...neighborhoodOptions];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -251,7 +261,7 @@ export function PromotePage({ onBackToFeed }: PromotePageProps) {
                       onChange={(e) => setNeighborhood(e.target.value)}
                       className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#14532D]/15"
                     >
-                      {NEIGHBORHOODS.map((n) => (
+                      {selectOptions.map((n) => (
                         <option key={n} value={n}>
                           {n}
                         </option>

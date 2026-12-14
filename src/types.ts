@@ -17,14 +17,26 @@ export const CATEGORY_KEYS: CategoryKey[] = [
   'neighborhood',
 ];
 
-export const NEIGHBORHOODS = [
+export const DEFAULT_NEIGHBORHOOD_NAME = 'First Settlement - New Cairo';
+export const DEFAULT_NEIGHBORHOOD_SLUG = 'first-settlement-new-cairo';
+
+export const FALLBACK_NEIGHBORHOODS = [
+  'First Settlement - New Cairo',
   'Maple District',
   'Cedar Park',
   'Riverside Commons',
   'Oakridge Heights',
   'Old Town Square',
-  'Harbor View',
 ] as const;
+
+export interface NeighborhoodItem {
+  id: number;
+  slug: string;
+  name: string;
+  city: string;
+  isDefault: boolean;
+  createdAt: string;
+}
 
 export interface NeighborSummary {
   id: number;

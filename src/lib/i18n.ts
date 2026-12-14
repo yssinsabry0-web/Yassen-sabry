@@ -14,6 +14,8 @@ export interface Dictionary {
   searchPlaceholder: string;
   searchAria: string;
   allCategories: string;
+  allNeighborhoods: string;
+  neighborhoodFilterAria: string;
   categories: Record<CategoryKey, string>;
   sortRecent: string;
   sortHelpful: string;
@@ -138,6 +140,8 @@ const en: Dictionary = {
   searchPlaceholder: 'Search plumbers, dentists, cafés, schools...',
   searchAria: 'Search neighborhood questions and answers',
   allCategories: 'All Topics',
+  allNeighborhoods: 'All Neighborhoods',
+  neighborhoodFilterAria: 'Filter by neighborhood',
   categories: {
     'home-trades': 'Home & Trades',
     'food-dining': 'Food & Dining',
@@ -288,6 +292,8 @@ const ar: Dictionary = {
   searchPlaceholder: 'ابحث عن سباك، طبيب أسنان، مقهى، مدرسة...',
   searchAria: 'ابحث في أسئلة وأجوبة الحي',
   allCategories: 'كل المواضيع',
+  allNeighborhoods: 'كل الأحياء',
+  neighborhoodFilterAria: 'تصفية حسب الحي',
   categories: {
     'home-trades': 'المنزل والصيانة',
     'food-dining': 'المطاعم والمقاهي',

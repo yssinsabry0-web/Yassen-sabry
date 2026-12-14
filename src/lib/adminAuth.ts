@@ -3,13 +3,22 @@ import crypto from 'node:crypto';
 const COOKIE_NAME = 'nk_admin_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
-// In-memory fallback signing key when ADMIN_SECRET is not provided via environment.
+// In-memory fallback signing key when neither ADMIN_SECRET nor ADMIN_PASSWORD is set via env.
 let ephemeralSigningKey: string | null = null;
 
-function getSigningSecret(): string {
-  const configured = process.env['ADMIN_SECRET']?.trim();
+export function resolveSigningSecret(env: Record<string, string | undefined> = process.env): string {
+  const configured = env['ADMIN_SECRET']?.trim();
   if (configured && configured.length >= 16) {
     return configured;
+  }
+  // On serverless platforms like Vercel, deriving a deterministic HMAC key from ADMIN_PASSWORD
+  // prevents random per-instance cold-start secrets from invalidating valid admin cookies.
+  const adminPassword = env['ADMIN_PASSWORD']?.trim();
+  if (adminPassword && adminPassword.length > 0) {
+    return crypto
+      .createHmac('sha256', 'neighborknow-admin-session-v1')
+      .update(adminPassword)
+      .digest('hex');
   }
   if (!ephemeralSigningKey) {
     ephemeralSigningKey = crypto.randomBytes(32).toString('hex');
@@ -42,14 +51,17 @@ export function verifyPlaintextSecret(candidate: string, expected: string): bool
   const a = Buffer.from(candidate, 'utf8');
   const b = Buffer.from(expected, 'utf8');
   if (a.length !== b.length) {
-    // Perform a dummy compare of equal length to avoid trivial length-timing leakage
     crypto.timingSafeEqual(Buffer.alloc(32), Buffer.alloc(32));
     return false;
   }
   return crypto.timingSafeEqual(a, b);
 }
 
-export function createAdminSessionToken(subject = 'admin', nowMs = Date.now()): string {
+export function createAdminSessionToken(
+  subject = 'admin',
+  nowMs = Date.now(),
+  env: Record<string, string | undefined> = process.env,
+): string {
   const payload = JSON.stringify({
     sub: subject,
     iat: nowMs,
@@ -57,7 +69,7 @@ export function createAdminSessionToken(subject = 'admin', nowMs = Date.now()): 
   });
   const encoded = Buffer.from(payload, 'utf8').toString('base64url');
   const sig = crypto
-    .createHmac('sha256', getSigningSecret())
+    .createHmac('sha256', resolveSigningSecret(env))
     .update(encoded)
     .digest('base64url');
   return `${encoded}.${sig}`;
@@ -66,6 +78,7 @@ export function createAdminSessionToken(subject = 'admin', nowMs = Date.now()): 
 export function verifyAdminSessionToken(
   token: string | undefined | null,
   nowMs = Date.now(),
+  env: Record<string, string | undefined> = process.env,
 ): { valid: boolean; subject?: string } {
   if (!token || typeof token !== 'string') return { valid: false };
   const parts = token.split('.');
@@ -74,7 +87,7 @@ export function verifyAdminSessionToken(
   if (!encoded || !providedSig) return { valid: false };
 
   const expectedSig = crypto
-    .createHmac('sha256', getSigningSecret())
+    .createHmac('sha256', resolveSigningSecret(env))
     .update(encoded)
     .digest('base64url');
 

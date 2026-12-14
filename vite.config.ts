@@ -8,6 +8,7 @@ import { defineConfig, type Plugin } from 'vite';
 dotenv.config();
 
 const API_ROUTE_MAP: { prefix: string; modulePath: string }[] = [
+  { prefix: '/api/neighborhoods', modulePath: '/api/neighborhoods.ts' },
   { prefix: '/api/feed', modulePath: '/api/feed.ts' },
   { prefix: '/api/auth', modulePath: '/api/auth.ts' },
   { prefix: '/api/questions', modulePath: '/api/questions.ts' },

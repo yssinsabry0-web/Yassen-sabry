@@ -16,6 +16,8 @@ interface FeedPageProps {
   questions: QuestionItem[];
   sponsors: SponsorItem[];
   stats: CommunityStats;
+  neighborhoodOptions: string[];
+  defaultNeighborhoodName: string;
   loading: boolean;
   error: string | null;
   googleUser: { email: string | null; displayName: string | null } | null;
@@ -36,6 +38,8 @@ export function FeedPage({
   questions,
   sponsors,
   stats,
+  neighborhoodOptions,
+  defaultNeighborhoodName,
   loading,
   error,
   googleUser,
@@ -48,6 +52,7 @@ export function FeedPage({
 }: FeedPageProps) {
   const { t } = useLocale();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'helpful' | 'unanswered'>('recent');
 
@@ -55,10 +60,11 @@ export function FeedPage({
     () =>
       filterAndSortQuestions(questions, {
         category: selectedCategory,
+        neighborhood: selectedNeighborhood,
         query: searchQuery,
         sort: sortBy,
       }),
-    [questions, selectedCategory, searchQuery, sortBy],
+    [questions, selectedCategory, selectedNeighborhood, searchQuery, sortBy],
   );
 
   return (
@@ -73,27 +79,44 @@ export function FeedPage({
           {t.heroSubtitle}
         </p>
 
-        {/* Search & Sort Controls */}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 max-w-xl">
-            <Search
-              className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.searchPlaceholder}
-              aria-label={t.searchAria}
-              className="w-full rounded-md border border-slate-300 bg-white py-2.5 ps-10 pe-4 text-sm text-[#111827] placeholder:text-slate-400 focus:border-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#14532D]/15"
-            />
+        {/* Search, Neighborhood & Sort Controls */}
+        <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center max-w-2xl">
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchAria}
+                className="w-full rounded-md border border-slate-300 bg-white py-2.5 ps-10 pe-4 text-sm text-[#111827] placeholder:text-slate-400 focus:border-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#14532D]/15"
+              />
+            </div>
+
+            <select
+              value={selectedNeighborhood}
+              onChange={(e) => setSelectedNeighborhood(e.target.value)}
+              aria-label={t.neighborhoodFilterAria}
+              data-testid="neighborhood-filter"
+              className="rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#14532D]/15 sm:w-56"
+            >
+              <option value="all">{t.allNeighborhoods}</option>
+              {neighborhoodOptions.map((nb) => (
+                <option key={nb} value={nb}>
+                  {nb}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div
             role="group"
             aria-label="Sort questions"
-            className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100/80 p-1 self-start sm:self-auto"
+            className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100/80 p-1 self-start md:self-auto"
           >
             {(['recent', 'helpful', 'unanswered'] as const).map((mode) => {
               const label =
@@ -204,6 +227,7 @@ export function FeedPage({
                 type="button"
                 onClick={() => {
                   setSelectedCategory('all');
+                  setSelectedNeighborhood('all');
                   setSearchQuery('');
                   setSortBy('recent');
                 }}
@@ -217,6 +241,8 @@ export function FeedPage({
               <QuestionCard
                 key={q.id}
                 question={q}
+                neighborhoodOptions={neighborhoodOptions}
+                defaultNeighborhoodName={defaultNeighborhoodName}
                 defaultAuthorName={googleUser?.displayName ?? undefined}
                 onAnswerAdded={onAnswerAdded}
                 onHelpfulUpdated={onHelpfulUpdated}

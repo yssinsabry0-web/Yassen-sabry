@@ -5,6 +5,7 @@ import {
   createAdminSessionToken,
   hashPassword,
   parseCookieHeader,
+  resolveSigningSecret,
   verifyAdminSessionToken,
   verifyHashedPassword,
   verifyPlaintextSecret,
@@ -21,6 +22,20 @@ test('constant-time plaintext verification checks equality safely', () => {
   assert.equal(verifyPlaintextSecret('secret123', 'secret123'), true);
   assert.equal(verifyPlaintextSecret('secret123', 'secret124'), false);
   assert.equal(verifyPlaintextSecret('short', 'much-longer-secret'), false);
+});
+
+test('resolveSigningSecret prefers ADMIN_SECRET and deterministically derives from ADMIN_PASSWORD when unset', () => {
+  const explicit = resolveSigningSecret({
+    ADMIN_SECRET: 'explicit-admin-secret-value-1234',
+    ADMIN_PASSWORD: 'my-password',
+  });
+  assert.equal(explicit, 'explicit-admin-secret-value-1234');
+
+  const derivedA = resolveSigningSecret({ ADMIN_PASSWORD: 'shared-admin-passphrase' });
+  const derivedB = resolveSigningSecret({ ADMIN_PASSWORD: 'shared-admin-passphrase' });
+  const derivedDifferent = resolveSigningSecret({ ADMIN_PASSWORD: 'different-passphrase' });
+  assert.equal(derivedA, derivedB);
+  assert.notEqual(derivedA, derivedDifferent);
 });
 
 test('signed admin session tokens verify when fresh, fail when tampered or expired', () => {

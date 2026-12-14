@@ -5,6 +5,7 @@ import type {
   AnswerItem,
   CategoryKey,
   CommunityStats,
+  NeighborhoodItem,
   NeighborSummary,
   QuestionItem,
   SponsorInquiryItem,
@@ -45,9 +46,20 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+export async function fetchNeighborhoods(): Promise<{
+  neighborhoods: NeighborhoodItem[];
+  defaultNeighborhood: NeighborhoodItem;
+}> {
+  const headers = await buildHeaders({}, false);
+  const res = await fetch('/api/neighborhoods', { headers, credentials: 'include' });
+  return parseJsonOrThrow(res);
+}
+
 export async function fetchFeed(): Promise<{
   questions: QuestionItem[];
   sponsors: SponsorItem[];
+  neighborhoods: NeighborhoodItem[];
+  defaultNeighborhood: NeighborhoodItem;
   stats: CommunityStats;
 }> {
   const headers = await buildHeaders({}, false);
@@ -193,6 +205,7 @@ export async function fetchAdminOverview(): Promise<{
   neighbors: NeighborSummary[];
   sponsors: SponsorItem[];
   inquiries: SponsorInquiryItem[];
+  neighborhoods: NeighborhoodItem[];
 }> {
   const headers = await buildHeaders({}, true);
   const res = await fetch('/api/admin/overview', { headers, credentials: 'include' });

@@ -143,4 +143,17 @@ test('filterAndSortQuestions pins first, filters by category and search, and sor
     unanswered.map((q) => q.id),
     [1, 3],
   );
+
+  const q4 = makeQuestion({
+    id: 4,
+    title: 'Best pharmacy in First Settlement?',
+    neighborhood: 'First Settlement - New Cairo',
+  });
+  const byNeighborhood = filterAndSortQuestions([q1, q2, q3, q4], {
+    neighborhood: 'First Settlement - New Cairo',
+  });
+  assert.deepEqual(
+    byNeighborhood.map((q) => q.id),
+    [4],
+  );
 });

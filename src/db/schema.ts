@@ -9,6 +9,15 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
+export const neighborhoods = pgTable('neighborhoods', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull().unique(),
+  city: text('city').notNull().default('New Cairo'),
+  isDefault: boolean('is_default').notNull().default(false),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   uid: text('uid').notNull().unique(),
@@ -25,7 +34,7 @@ export const neighbors = pgTable('neighbors', {
   clientId: text('client_id').notNull().unique(),
   userUid: text('user_uid'),
   name: text('name').notNull(),
-  neighborhood: text('neighborhood').notNull().default('Maple District'),
+  neighborhood: text('neighborhood').notNull().default('First Settlement - New Cairo'),
   residentYears: integer('resident_years').notNull().default(1),
   isVerified: boolean('is_verified').notNull().default(false),
   createdAt: timestamp('created_at').defaultNow().notNull(),

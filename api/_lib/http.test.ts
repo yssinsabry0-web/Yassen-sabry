@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getSubPath,
+  InvalidJsonError,
   isSameOriginMutationSafe,
   parsePositiveId,
+  readJsonBody,
   type ApiRequest,
 } from './http';
-import { buildPoolConfig } from '../../src/db/index';
+import { buildPoolConfig, getDbConnectionMode } from '../../src/db/index';
+import { encodeFilterEq, getSupabaseConfig } from '../../src/db/supabaseRest';
 
 function mockReq(overrides: Partial<ApiRequest>): ApiRequest {
   return {
@@ -17,7 +20,7 @@ function mockReq(overrides: Partial<ApiRequest>): ApiRequest {
   } as ApiRequest;
 }
 
-test('buildPoolConfig enables SSL rejectUnauthorized:false for Supabase/remote hosts and disables SSL for Unix sockets', () => {
+test('buildPoolConfig enables SSL rejectUnauthorized:false for Supabase/remote hosts, strips protocols/ports, and disables SSL for Unix sockets', () => {
   const supabaseCfg = buildPoolConfig({
     SQL_HOST: 'aws-0-eu-west-1.pooler.supabase.com',
     SQL_USER: 'postgres.projectref',
@@ -38,6 +41,16 @@ test('buildPoolConfig enables SSL rejectUnauthorized:false for Supabase/remote h
   assert.equal(customPortCfg.port, 6543);
   assert.deepEqual(customPortCfg.ssl, { rejectUnauthorized: false });
 
+  const embeddedPortCfg = buildPoolConfig({
+    SQL_HOST: 'https://aws-0-eu-west-1.pooler.supabase.com:6543/',
+    SQL_USER: 'postgres.projectref',
+    SQL_PASSWORD: 'secret',
+    SQL_DB_NAME: 'postgres',
+  });
+  assert.equal(embeddedPortCfg.host, 'aws-0-eu-west-1.pooler.supabase.com');
+  assert.equal(embeddedPortCfg.port, 6543);
+  assert.deepEqual(embeddedPortCfg.ssl, { rejectUnauthorized: false });
+
   const unixSocketCfg = buildPoolConfig({
     SQL_HOST: '/app/cloudsql/project:region:instance',
     SQL_USER: 'app_user',
@@ -46,6 +59,55 @@ test('buildPoolConfig enables SSL rejectUnauthorized:false for Supabase/remote h
   });
   assert.equal(unixSocketCfg.ssl, false);
   assert.equal(unixSocketCfg.port, undefined);
+});
+
+test('getDbConnectionMode detects postgres, supabase-rest, and unconfigured modes cleanly', () => {
+  assert.equal(
+    getDbConnectionMode({
+      SQL_HOST: 'aws-0-eu-west-1.pooler.supabase.com',
+      SQL_USER: 'postgres.abc',
+      SQL_PASSWORD: 'pw',
+      SQL_DB_NAME: 'postgres',
+    }),
+    'postgres',
+  );
+  assert.equal(
+    getDbConnectionMode({
+      SUPABASE_URL: 'https://proj.supabase.co/',
+      SUPABASE_SERVICE_ROLE_KEY: 'service-role-key-xyz',
+    }),
+    'supabase-rest',
+  );
+  assert.equal(getDbConnectionMode({}), 'unconfigured');
+});
+
+test('getSupabaseConfig and encodeFilterEq sanitize Supabase REST URLs and filter values', () => {
+  const cfg = getSupabaseConfig({
+    SUPABASE_URL: 'https://proj.supabase.co///',
+    SUPABASE_SERVICE_ROLE_KEY: 'srk_123',
+  });
+  assert.deepEqual(cfg, {
+    url: 'https://proj.supabase.co',
+    serviceRoleKey: 'srk_123',
+  });
+  assert.throws(() => getSupabaseConfig({ SUPABASE_URL: 'https://proj.supabase.co' }));
+  assert.throws(() =>
+    getSupabaseConfig({
+      SUPABASE_URL: 'ftp://proj.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'srk_123',
+    }),
+  );
+  assert.equal(encodeFilterEq('First Settlement - New Cairo'), 'eq.First Settlement - New Cairo');
+});
+
+test('readJsonBody throws InvalidJsonError for malformed pre-populated string bodies', async () => {
+  await assert.rejects(
+    () => readJsonBody(mockReq({ method: 'POST', body: '{not-valid-json' })),
+    InvalidJsonError,
+  );
+  assert.deepEqual(await readJsonBody(mockReq({ method: 'POST', body: '{"ok":true}' })), {
+    ok: true,
+  });
 });
 
 test('getSubPath resolves Vercel rewrite __path query and direct URL pathnames identically', () => {
@@ -87,7 +149,10 @@ test('isSameOriginMutationSafe allows safe methods, X-Requested-With, and matchi
     isSameOriginMutationSafe(
       mockReq({
         method: 'DELETE',
-        headers: { origin: 'https://neighborknow.vercel.app', host: 'neighborknow.vercel.app' },
+        headers: {
+          origin: 'https://neighborknow.vercel.app',
+          'x-forwarded-host': 'neighborknow.vercel.app, internal.proxy',
+        },
       }),
     ),
     true,

@@ -5,6 +5,18 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/neighborhoods",
+      "destination": "/api/neighborhoods"
+    },
+    {
+      "source": "/api/feed",
+      "destination": "/api/feed"
+    },
+    {
+      "source": "/api/sponsor-inquiries",
+      "destination": "/api/sponsor-inquiries"
+    },
+    {
       "source": "/api/auth/:path*",
       "destination": "/api/auth?__path=:path*"
     },
